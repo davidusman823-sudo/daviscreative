@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#155eef" />
+  <title>DAVISCREATIVE MEDIA — Bulk Watermark Tool</title>
+  <style>
+    :root {
+      --blue: #155eef;
+      --blue-dark: #1249bd;
+      --ink: #172033;
+      --muted: #667085;
+      --line: #e5eaf2;
+      --surface: #ffffff;
+      --soft: #f5f8ff;
+      --success: #16803d;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #f7f9fc;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .app-shell { max-width: 1120px; margin: 0 auto; padding: 24px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; margin-bottom: 28px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 42px; height: 42px;
+      background: var(--blue); color: white; border-radius: 12px; font-weight: 800;
+      box-shadow: 0 5px 14px #155eef25;
+    }
+    .brand-name { font-size: 21px; font-weight: 750; letter-spacing: -.5px; }
+    .brand-studio { color: var(--blue); font-weight: 550; }
+    .brand-tag { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .maker-tag { color: #6b7890; font-size: 10px; margin-top: 5px; letter-spacing: .5px; }
+    .maker-tag strong { color: #174bb7; font-weight: 800; }
+    .privacy-pill { font-size: 12px; color: #176b37; background: #e9f8ef; border: 1px solid #c8eed5; padding: 8px 11px; border-radius: 99px; }
+    .hero { margin-bottom: 24px; }
+    .hero h1 { font-size: clamp(27px, 4vw, 38px); margin: 0 0 9px; letter-spacing: -1.2px; }
+    .hero p { color: var(--muted); margin: 0; line-height: 1.6; max-width: 680px; }
+    .layout { display: grid; grid-template-columns: 350px minmax(0, 1fr); gap: 20px; align-items: start; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; box-shadow: 0 4px 16px #10182805; }
+    .card + .card { margin-top: 18px; }
+    .card h2 { font-size: 16px; margin: 0 0 7px; }
+    .subtext { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 0 0 17px; }
+    .upload-zone {
+      border: 1.5px dashed #b8c8e7; background: var(--soft); border-radius: 13px;
+      padding: 22px 14px; text-align: center; transition: .15s ease;
+    }
+    .upload-zone.drag { border-color: var(--blue); background: #eaf1ff; }
+    .upload-icon { font-size: 27px; margin-bottom: 8px; }
+    .upload-zone strong { display: block; font-size: 14px; margin-bottom: 5px; }
+    .upload-zone span { display: block; color: var(--muted); font-size: 12px; }
+    .btn {
+      border: 1px solid var(--line); background: white; color: var(--ink);
+      border-radius: 10px; padding: 10px 14px; font-weight: 650; font-size: 13px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      transition: .15s ease;
+    }
+    .btn:hover { border-color: #b6c7e8; background: #f8faff; }
+    .btn-primary { background: var(--blue); border-color: var(--blue); color: white; }
+    .btn-primary:hover { background: var(--blue-dark); border-color: var(--blue-dark); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .upload-zone .btn { margin-top: 14px; }
+    .field { margin-top: 15px; }
+    .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 8px; }
+    .field input[type="range"] { width: 100%; accent-color: var(--blue); }
+    .field input[type="number"] { width: 75px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; }
+    .position-select { width: 100%; padding: 11px 12px; border: 1px solid #d6deeb; border-radius: 10px; background: #fff; color: var(--ink); outline: none; }
+    .position-select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px #155eef18; }
+    .field-help { display: block; margin-top: 7px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .position-stage { position: relative; width: 100%; min-height: 190px; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: linear-gradient(135deg, #edf2fa, #dfe8f6); display: grid; place-items: center; touch-action: none; user-select: none; }
+    .stage-photo { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: contain; }
+    .stage-watermark { position: absolute; width: 18%; max-width: 35%; height: auto; object-fit: contain; cursor: grab; touch-action: none; filter: drop-shadow(0 2px 4px #0004); }
+    .stage-watermark:active { cursor: grabbing; }
+    .stage-placeholder { padding: 20px; color: var(--muted); font-size: 12px; text-align: center; z-index: 1; }
+    .stage-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .card { transition: box-shadow .2s ease, transform .2s ease; }
+    .card:hover { box-shadow: 0 8px 24px #1018280a; }
+    .hero h1 { color: #102b60; }
+    .hero h1 span { color: var(--blue); }
+    .photo-item { transition: transform .18s ease, box-shadow .18s ease; }
+    .photo-item:hover { transform: translateY(-2px); box-shadow: 0 8px 18px #10182810; }
+    .range-row { display: flex; align-items: center; gap: 10px; }
+    .range-row output { font-size: 12px; color: var(--muted); min-width: 38px; text-align: right; }
+    .watermark-preview { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+    .watermark-preview img { max-width: 80px; max-height: 48px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; padding: 5px; background: white; }
+    .watermark-preview small { color: var(--muted); font-size: 12px; }
+    .control-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 18px; }
+    .gallery-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 17px; }
+    .gallery-head h2 { margin: 0; }
+    .count { background: #edf2ff; color: #174bb7; border-radius: 99px; padding: 6px 10px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+    .empty-state { text-align: center; padding: 54px 20px; color: var(--muted); }
+    .empty-state .big-icon { font-size: 38px; margin-bottom: 10px; }
+    .empty-state strong { display: block; color: var(--ink); margin-bottom: 6px; }
+    .photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 13px; }
+    .photo-item { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: white; }
+    .photo-canvas { width: 100%; aspect-ratio: 4 / 3; display: block; object-fit: contain; background: #eef2f7; }
+    .photo-caption { padding: 9px 10px; font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .progress-wrap { height: 7px; background: #e9eef7; border-radius: 99px; overflow: hidden; margin: 14px 0 8px; display: none; }
+    .progress-bar { height: 100%; width: 0; background: var(--blue); transition: width .15s; }
+    .status { font-size: 12px; color: var(--muted); margin-top: 10px; min-height: 18px; }
+    .status.success { color: var(--success); }
+    footer { color: var(--muted); font-size: 12px; text-align: center; padding: 24px 0 8px; }
+    .hidden { display: none !important; }
+    @media (max-width: 800px) {
+      .app-shell { padding: 17px; }
+      .layout { grid-template-columns: 1fr; }
+      header { margin-bottom: 22px; }
+      .card { padding: 18px; }
+      .photo-grid { grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); }
+    }
+    @media (max-width: 420px) {
+      .brand-tag { display: none; }
+      .privacy-pill { font-size: 10px; padding: 7px 8px; }
+      .photo-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">BM</div>
+        <div>
+          <div class="brand-name">DAVISCREATIVE <span class="brand-studio">MEDIA</span></div>
+          <div class="brand-tag">Bulk watermarking made easy</div>
+          <div class="maker-tag">A product by <strong>DAVISCREATIVE MEDIA</strong></div>
+        </div>
+      </div>
+      <div class="privacy-pill">🔒 Photos stay on your device</div>
+    </header>
+
+    <section class="hero">
+      <h1>One watermark. <span>Every photo.</span></h1>
+      <p>Add your logo to a whole batch of images in one go. Our bulk watermark tool automatically scales and places it wherever you choose on every photo, then lets you download the finished images together.</p>
+    </section>
+
+    <main class="layout">
+      <aside>
+        <section class="card">
+          <h2>1. Upload photos</h2>
+          <p class="subtext">Choose as many JPG, PNG, or WebP photos as you need.</p>
+          <div class="upload-zone" id="photoDrop">
+            <div class="upload-icon">▧</div>
+            <strong>Drop photos here or browse</strong>
+            <span>Multiple images supported</span>
+            <button class="btn btn-primary" id="choosePhotos">Choose photos</button>
+            <input type="file" id="photoInput" accept="image/*" multiple class="hidden" />
+          </div>
+          <div class="status" id="photoStatus">No photos selected yet.</div>
+        </section>
+
+        <section class="card">
+          <h2>2. Set your watermark</h2>
+          <p class="subtext">Upload one transparent logo or watermark to use on every selected photo.</p>
+          <div class="upload-zone" id="markDrop">
+            <div class="upload-icon">◈</div>
+            <strong>Upload watermark image</strong>
+            <span>Transparent PNG works best</span>
+            <button class="btn" id="chooseMark">Choose watermark</button>
+            <input type="file" id="markInput" accept="image/*" class="hidden" />
+          </div>
+          <div class="watermark-preview hidden" id="markPreview">
+            <img id="markThumb" alt="Watermark preview" />
+            <small id="markName"></small>
+          </div>
+          <div class="field">
+            <label for="sizeRange">Watermark size</label>
+            <span class="field-help">The chosen percentage is applied to each photo's own width, so the watermark scales with every image.</span>
+            <div class="range-row">
+              <input type="range" id="sizeRange" min="8" max="35" value="18" />
+              <output id="sizeValue">18%</output>
+            </div>
+          </div>
+          <div class="field">
+            <label for="opacityRange">Watermark opacity</label>
+            <div class="range-row">
+              <input type="range" id="opacityRange" min="20" max="100" value="85" />
+              <output id="opacityValue">85%</output>
+            </div>
+          </div>
+          <div class="field">
+            <label for="positionSelect">Watermark position</label>
+            <select id="positionSelect" class="position-select">
+              <option value="bottom-center" selected>Bottom center</option>
+              <option value="bottom-left">Bottom left</option>
+              <option value="bottom-right">Bottom right</option>
+              <option value="top-left">Top left</option>
+              <option value="top-center">Top center</option>
+              <option value="top-right">Top right</option>
+              <option value="center">Center</option>
+              <option value="middle-left">Middle left</option>
+              <option value="middle-right">Middle right</option>
+            </select>
+            <small class="field-help">Choose where the watermark appears on every photo in this batch.</small>
+          </div>
+          <div class="field">
+            <label for="marginInput">Edge spacing</label>
+            <div class="range-row">
+              <input type="range" id="marginInput" min="1" max="10" value="4" />
+              <output id="marginValue">4%</output>
+            </div>
+          </div>
+          <div class="field">
+            <label>Live positioning preview</label>
+            <p class="subtext">Drag the watermark around the preview. Its placement will be used on every photo.</p>
+            <div class="position-stage" id="positionStage" aria-label="Drag watermark to set its position">
+              <div class="stage-placeholder" id="stagePlaceholder">Upload a photo and watermark to preview placement</div>
+              <img id="stagePhoto" class="stage-photo hidden" alt="Sample photo preview" />
+              <img id="stageWatermark" class="stage-watermark hidden" alt="Drag to position watermark" draggable="false" />
+            </div>
+            <div class="stage-actions">
+              <button class="btn" id="resetPositionBtn" type="button">Reset to selected position</button>
+              <span class="field-help" id="positionHint">Choose a position or drag the watermark.</span>
+            </div>
+          </div>
+          <div class="control-actions">
+            <button class="btn btn-primary" id="applyBtn" disabled>Apply to all photos</button>
+            <button class="btn" id="clearBtn">Clear batch</button>
+          </div>
+          <div class="progress-wrap" id="progressWrap"><div class="progress-bar" id="progressBar"></div></div>
+          <div class="status" id="processStatus"></div>
+        </section>
+      </aside>
+
+      <section class="card">
+        <div class="gallery-head">
+          <h2>3. Preview & export</h2>
+          <span class="count" id="photoCount">0 photos</span>
+        </div>
+        <p class="subtext">Processed previews appear here. Your watermark is centered along the bottom edge—not in the bottom-right corner.</p>
+        <div class="empty-state" id="emptyState">
+          <div class="big-icon">▧</div>
+          <strong>Your photo batch will appear here</strong>
+          <span>Upload photos, add your watermark, and select “Apply to all photos.”</span>
+        </div>
+        <div class="photo-grid" id="photoGrid"></div>
+        <div class="control-actions">
+          <button class="btn btn-primary" id="downloadBtn" disabled>Download all as ZIP</button>
+        </div>
+        <div class="status" id="downloadStatus"></div>
+      </section>
+    </main>
+    <footer>DAVISCREATIVE MEDIA · Bulk Watermark Tool · Runs in your browser · Your original images are never changed</footer>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+    const photoInput = document.getElementById('photoInput');
+    const markInput = document.getElementById('markInput');
+    const photoGrid = document.getElementById('photoGrid');
+    const emptyState = document.getElementById('emptyState');
+    const photoCount = document.getElementById('photoCount');
+    const applyBtn = document.getElementById('applyBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const processStatus = document.getElementById('processStatus');
+    const downloadStatus = document.getElementById('downloadStatus');
+    const progressWrap = document.getElementById('progressWrap');
+    const progressBar = document.getElementById('progressBar');
+
+    let photos = [];
+    let watermark = null;
+    let watermarkFileName = 'watermark.png';
+    let previewPosition = { x: 0.5, y: 0.88 };
+    let previewDragging = false;
+    let previewDragOffset = { x: 0, y: 0 };
+
+    document.getElementById('choosePhotos').addEventListener('click', () => photoInput.click());
+    document.getElementById('chooseMark').addEventListener('click', () => markInput.click());
+
+    photoInput.addEventListener('change', e => addPhotos([...e.target.files]));
+    markInput.addEventListener('change', e => loadWatermark(e.target.files[0]));
+
+    function addPhotos(files) {
+      const images = files.filter(f => f.type.startsWith('image/'));
+      images.forEach(file => {
+        photos.push({ file, originalUrl: URL.createObjectURL(file), outputBlob: null, outputUrl: null });
+      });
+      renderGallery();
+      refreshPositionPreview();
+      document.getElementById('photoStatus').textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'} selected.`;
+      processStatus.textContent = '';
+      downloadStatus.textContent = '';
+      applyBtn.disabled = photos.length === 0 || !watermark;
+      downloadBtn.disabled = !photos.some(p => p.outputBlob);
+    }
+
+    function loadWatermark(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      watermarkFileName = file.name || 'watermark.png';
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        watermark = img;
+        document.getElementById('markThumb').src = url;
+        document.getElementById('markName').textContent = watermarkFileName;
+        document.getElementById('markPreview').classList.remove('hidden');
+        document.getElementById('stageWatermark').src = url;
+        document.getElementById('stageWatermark').classList.remove('hidden');
+        refreshPositionPreview();
+        applyBtn.disabled = photos.length === 0;
+        processStatus.textContent = 'Watermark loaded. Ready to apply.';
+      };
+      img.onerror = () => { processStatus.textContent = 'Could not load that watermark image.'; };
+      img.src = url;
+    }
+
+    function renderGallery() {
+      photoGrid.innerHTML = '';
+      emptyState.classList.toggle('hidden', photos.length > 0);
+      photoCount.textContent = `${photos.length} photo${photos.length === 1 ? '' : 's'}`;
+      photos.forEach((photo, index) => {
+        const item = document.createElement('div');
+        item.className = 'photo-item';
+        const img = document.createElement('img');
+        img.className = 'photo-canvas';
+        img.alt = photo.file.name;
+        img.src = photo.outputUrl || photo.originalUrl;
+        const caption = document.createElement('div');
+        caption.className = 'photo-caption';
+        caption.textContent = `${index + 1}. ${photo.file.name}${photo.outputBlob ? ' · Watermarked' : ' · Original preview'}`;
+        item.append(img, caption);
+        photoGrid.appendChild(item);
+      });
+    }
+
+    ['sizeRange', 'opacityRange', 'marginInput'].forEach(id => {
+      const input = document.getElementById(id);
+      const output = document.getElementById(id === 'sizeRange' ? 'sizeValue' : id === 'opacityRange' ? 'opacityValue' : 'marginValue');
+      input.addEventListener('input', () => output.textContent = `${input.value}%`);
+    });
+
+    const positionSelect = document.getElementById('positionSelect');
+    const positionStage = document.getElementById('positionStage');
+    const stagePhoto = document.getElementById('stagePhoto');
+    const stageWatermark = document.getElementById('stageWatermark');
+
+    function refreshPositionPreview() {
+      if (photos.length) {
+        stagePhoto.src = photos[0].outputUrl || photos[0].originalUrl;
+        stagePhoto.classList.remove('hidden');
+        document.getElementById('stagePlaceholder').classList.add('hidden');
+      } else {
+        stagePhoto.classList.add('hidden');
+        document.getElementById('stagePlaceholder').classList.remove('hidden');
+      }
+      if (watermark) stageWatermark.classList.remove('hidden');
+      syncPreviewWatermarkSize();
+      if (!previewDragging) setPreviewFromPreset(positionSelect.value);
+      placePreviewWatermark();
+    }
+
+    function syncPreviewWatermarkSize() {
+      stageWatermark.style.width = `${document.getElementById('sizeRange').value}%`;
+      stageWatermark.style.opacity = Number(document.getElementById('opacityRange').value) / 100;
+    }
+
+    function setPreviewFromPreset(preset) {
+      const margin = Number(document.getElementById('marginInput').value) / 100;
+      const sizePct = Number(document.getElementById('sizeRange').value) / 100;
+      const stageRect = positionStage.getBoundingClientRect();
+      const markW = stageRect.width * sizePct;
+      const markH = watermark ? markW * (watermark.naturalHeight / watermark.naturalWidth) : markW * 0.4;
+      const mx = stageRect.width * margin;
+      const my = stageRect.height * margin;
+      const left = {
+        'top-left': mx, 'top-center': (stageRect.width - markW) / 2, 'top-right': stageRect.width - markW - mx,
+        'middle-left': mx, 'center': (stageRect.width - markW) / 2, 'middle-right': stageRect.width - markW - mx,
+        'bottom-left': mx, 'bottom-center': (stageRect.width - markW) / 2, 'bottom-right': stageRect.width - markW - mx
+      };
+      const top = {
+        'top-left': my, 'top-center': my, 'top-right': my,
+        'middle-left': (stageRect.height - markH) / 2, 'center': (stageRect.height - markH) / 2, 'middle-right': (stageRect.height - markH) / 2,
+        'bottom-left': stageRect.height - markH - my, 'bottom-center': stageRect.height - markH - my, 'bottom-right': stageRect.height - markH - my
+      };
+      previewPosition = {
+        x: Math.max(0, Math.min(1, ((left[preset] ?? left['bottom-center']) + markW / 2) / stageRect.width)),
+        y: Math.max(0, Math.min(1, ((top[preset] ?? top['bottom-center']) + markH / 2) / stageRect.height))
+      };
+    }
+
+    function placePreviewWatermark() {
+      const stageRect = positionStage.getBoundingClientRect();
+      const markRect = stageWatermark.getBoundingClientRect();
+      const markW = markRect.width || stageRect.width * 0.18;
+      const markH = markRect.height || markW * 0.4;
+      const left = Math.max(0, Math.min(stageRect.width - markW, previewPosition.x * stageRect.width - markW / 2));
+      const top = Math.max(0, Math.min(stageRect.height - markH, previewPosition.y * stageRect.height - markH / 2));
+      stageWatermark.style.left = `${left}px`;
+      stageWatermark.style.top = `${top}px`;
+      stageWatermark.style.right = 'auto';
+      stageWatermark.style.bottom = 'auto';
+    }
+
+    function updatePositionFromPointer(event) {
+      const rect = positionStage.getBoundingClientRect();
+      previewPosition.x = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
+      previewPosition.y = Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height));
+      placePreviewWatermark();
+      positionSelect.value = nearestPreset(previewPosition);
+      document.getElementById('positionHint').textContent = 'Custom placement selected by dragging.';
+    }
+
+    function nearestPreset(pos) {
+      const presets = {
+        'top-left': [0.08, 0.08], 'top-center': [0.5, 0.08], 'top-right': [0.92, 0.08],
+        'middle-left': [0.08, 0.5], 'center': [0.5, 0.5], 'middle-right': [0.92, 0.5],
+        'bottom-left': [0.08, 0.92], 'bottom-center': [0.5, 0.92], 'bottom-right': [0.92, 0.92]
+      };
+      let best = 'center', distance = Infinity;
+      for (const [name, point] of Object.entries(presets)) {
+        const d = Math.hypot(pos.x - point[0], pos.y - point[1]);
+        if (d < distance) { distance = d; best = name; }
+      }
+      return best;
+    }
+
+    positionSelect.addEventListener('change', () => {
+      setPreviewFromPreset(positionSelect.value);
+      placePreviewWatermark();
+      document.getElementById('positionHint').textContent = 'Preset position selected.';
+    });
+    ['sizeRange', 'opacityRange', 'marginInput'].forEach(id => {
+      document.getElementById(id).addEventListener('input', refreshPositionPreview);
+    });
+    document.getElementById('resetPositionBtn').addEventListener('click', () => {
+      setPreviewFromPreset(positionSelect.value);
+      placePreviewWatermark();
+      document.getElementById('positionHint').textContent = 'Reset to selected preset.';
+    });
+    stageWatermark.addEventListener('pointerdown', event => {
+      if (stageWatermark.classList.contains('hidden')) return;
+      previewDragging = true;
+      stageWatermark.setPointerCapture(event.pointerId);
+      updatePositionFromPointer(event);
+    });
+    stageWatermark.addEventListener('pointermove', event => {
+      if (previewDragging) updatePositionFromPointer(event);
+    });
+    stageWatermark.addEventListener('pointerup', () => { previewDragging = false; });
+    stageWatermark.addEventListener('pointercancel', () => { previewDragging = false; });
+
+    window.addEventListener('resize', placePreviewWatermark);
+
+    applyBtn.addEventListener('click', async () => {
+      if (!photos.length || !watermark) return;
+      applyBtn.disabled = true;
+      downloadBtn.disabled = true;
+      progressWrap.style.display = 'block';
+      progressBar.style.width = '0%';
+      processStatus.textContent = 'Processing photos…';
+      for (let i = 0; i < photos.length; i++) {
+        try {
+          photos[i].outputBlob = await watermarkPhoto(photos[i].file);
+          if (photos[i].outputUrl) URL.revokeObjectURL(photos[i].outputUrl);
+          photos[i].outputUrl = URL.createObjectURL(photos[i].outputBlob);
+        } catch (err) {
+          console.error(err);
+          photos[i].outputBlob = null;
+        }
+        progressBar.style.width = `${Math.round((i + 1) / photos.length * 100)}%`;
+        processStatus.textContent = `Processing ${i + 1} of ${photos.length} photos…`;
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+      renderGallery();
+      applyBtn.disabled = false;
+      downloadBtn.disabled = !photos.some(p => p.outputBlob);
+      processStatus.textContent = 'Batch processing complete.';
+      processStatus.classList.add('success');
+    });
+
+    function watermarkPhoto(file) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        const url = URL.createObjectURL(file);
+        image.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            canvas.width = image.naturalWidth;
+            canvas.height = image.naturalHeight;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(image, 0, 0);
+            const widthPercent = Number(document.getElementById('sizeRange').value) / 100;
+            const opacity = Number(document.getElementById('opacityRange').value) / 100;
+            const marginPercent = Number(document.getElementById('marginInput').value) / 100;
+            const markWidth = canvas.width * widthPercent;
+            const markHeight = markWidth * (watermark.naturalHeight / watermark.naturalWidth);
+            const margin = canvas.height * marginPercent;
+            // Use the live preview's normalized position for consistent placement across the batch.
+            const x = Math.max(0, Math.min(canvas.width - markWidth, previewPosition.x * canvas.width - markWidth / 2));
+            const y = Math.max(0, Math.min(canvas.height - markHeight, previewPosition.y * canvas.height - markHeight / 2));
+            ctx.globalAlpha = opacity;
+            ctx.drawImage(watermark, x, y, markWidth, markHeight);
+            ctx.globalAlpha = 1;
+            canvas.toBlob(blob => {
+              URL.revokeObjectURL(url);
+              if (blob) resolve(blob); else reject(new Error('Image export failed'));
+            }, 'image/jpeg', 0.94);
+          } catch (err) {
+            URL.revokeObjectURL(url);
+            reject(err);
+          }
+        };
+        image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image could not be opened')); };
+        image.src = url;
+      });
+    }
+
+    downloadBtn.addEventListener('click', async () => {
+      const completed = photos.filter(p => p.outputBlob);
+      if (!completed.length) return;
+      if (!window.JSZip) {
+        downloadStatus.textContent = 'ZIP library did not load. Check your internet connection and refresh.';
+        return;
+      }
+      downloadBtn.disabled = true;
+      downloadStatus.textContent = 'Creating ZIP file…';
+      const zip = new JSZip();
+      completed.forEach((photo, i) => {
+        const base = photo.file.name.replace(/\.[^.]+$/, '') || `photo-${i + 1}`;
+        zip.file(`${base}-watermarked.jpg`, photo.outputBlob);
+      });
+      try {
+        const blob = await zip.generateAsync({ type: 'blob' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = 'DavisCreative-watermarked-photos.zip';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        downloadStatus.textContent = `${completed.length} watermarked photos packed into a ZIP download.`;
+        downloadStatus.classList.add('success');
+      } catch (err) {
+        downloadStatus.textContent = 'ZIP export failed. Please try again.';
+        console.error(err);
+      } finally {
+        downloadBtn.disabled = false;
+      }
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      photos.forEach(p => {
+        URL.revokeObjectURL(p.originalUrl);
+        if (p.outputUrl) URL.revokeObjectURL(p.outputUrl);
+      });
+      photos = [];
+      renderGallery();
+      document.getElementById('photoStatus').textContent = 'No photos selected yet.';
+      processStatus.textContent = '';
+      downloadStatus.textContent = '';
+      progressWrap.style.display = 'none';
+      applyBtn.disabled = true;
+      downloadBtn.disabled = true;
+      photoInput.value = '';
+    });
+
+    function setupDrop(zone, handler) {
+      zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+      zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+      zone.addEventListener('drop', e => {
+        e.preventDefault();
+        zone.classList.remove('drag');
+        handler([...e.dataTransfer.files]);
+      });
+    }
+    setupDrop(document.getElementById('photoDrop'), addPhotos);
+    setupDrop(document.getElementById('markDrop'), files => loadWatermark(files[0]));
+    positionSelect.addEventListener('change', refreshPositionPreview);
+    refreshPositionPreview();
+  </script>
+</body>
+</html>
